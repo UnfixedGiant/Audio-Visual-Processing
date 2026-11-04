@@ -9,4 +9,4 @@ r = sd.rec(seconds * fs, samplerate=fs, channels = 1)
 sd.wait()
 
 
-sf.write('eval_audio/alex_nedas_0.wav', r, fs)
+sf.write('eval_audio/charlie_nedas_0.wav', r, fs)

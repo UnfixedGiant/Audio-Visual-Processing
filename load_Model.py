@@ -6,10 +6,10 @@ import numpy as np
 
 from generate_mfcc_data import mfcc_gen
 from keras.models import Sequential
-from keras.layers import Dense, Activation, Flatten, Conv2D, InputLayer, MaxPooling2D
+from keras.layers import Dense, Activation, Dropout, Flatten, Conv2D, InputLayer, MaxPooling2D
 
 
-mfcc_gen()
+# mfcc_gen()
 
 data = []
 labels = []
@@ -63,17 +63,26 @@ def create_model():
     model = Sequential()
     model.add(InputLayer(input_shape=(40, max_frames, 1)))
     
-    model.add(Conv2D(32, (3, 3), activation='relu'))
-    model.add(MaxPooling2D(pool_size=(3, 3)))
     
-    model.add(Conv2D(64, (3, 3), activation = "relu"))
-    model.add(Activation("relu"))
+    model.add(Conv2D(32, (3, 3), padding = "same", activation='relu'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    
+    # Pooling slides a window and only keeps the largest value in each window.
+    
+    model.add(Conv2D(64, (3, 3), padding = "same", activation = "relu"))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
     
     
+    model.add(Conv2D(128, (3, 3), padding = "same", activation = "relu"))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(Dropout(0.25))
+    
+    # Dropout to reduce overfitting since my model was 75%-95% accuracy and was predicting everything wrong on new data. 
     
     model.add(Flatten())
-    model.add(Dense(256))
+    model.add(Dense(128))
     model.add(Activation('relu'))
+    model.add(Dropout(0.50))
     model.add(Dense(numClasses))
     model.add(Activation('softmax'))
     
@@ -88,6 +97,7 @@ model.load_weights("name_classification.weights.h5")
 
 
 predictions = model.predict(data)
+
 
 for i, probs in enumerate(predictions):
     best = np.argmax(probs)
