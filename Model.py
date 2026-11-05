@@ -23,8 +23,14 @@ from keras.layers import Dense, Activation, Dropout, Flatten, Conv2D, InputLayer
 from keras.optimizers import Adam
 import matplotlib.pyplot as plt
 
+from keras.callbacks import EarlyStopping
+
 
 from sklearn import metrics
+
+from generate_mfcc_data import mfcc_gen
+
+mfcc_gen()
 
 data = []
 labels = []
@@ -58,10 +64,6 @@ labels = np.array(labels)
 data = np.array(padded_data)
 
 
-# Normalize the data using absolute values
-data = data / np.max(np.abs(data))
-
-
 # This adds a new dimension to the array
 data = data [..., np.newaxis]
 
@@ -74,8 +76,9 @@ LE = LE.fit(classes)
 labels=to_categorical(LE.transform(labels))
 
 
+
 X_train, X_tmp, y_train, y_tmp = train_test_split(data,
-labels, test_size=0.3, random_state=0)
+labels, test_size=0.2, random_state=0)
 
 
 X_val, X_test, y_val, y_test = train_test_split(X_tmp, y_tmp,
@@ -91,23 +94,27 @@ def create_model():
     model.add(InputLayer(input_shape=(40, max_frames, 1)))
     
     
-    model.add(Conv2D(32, (3, 3), padding = "same", activation='relu'))
+    model.add(Conv2D(16, (3, 3), padding = "same", activation='relu'))
     model.add(MaxPooling2D(pool_size=(2, 2)))
     
-    
+    # Pooling slides a window and only keeps the largest value in each window.
+    model.add(Conv2D(32, (3, 3), padding = "same", activation = "relu"))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+        
+        
     model.add(Conv2D(64, (3, 3), padding = "same", activation = "relu"))
     model.add(MaxPooling2D(pool_size=(2, 2)))
     
     
     model.add(Conv2D(128, (3, 3), padding = "same", activation = "relu"))
     model.add(MaxPooling2D(pool_size=(2, 2)))
-    model.add(Dropout(0.25))
+    Dropout(0.25)
     
-    
+    # Dropout to reduce overfitting since my model was 75%-95% accuracy and was predicting everything wrong on new data. 
     model.add(Flatten())
     model.add(Dense(128))
+    Dropout(0.5)
     model.add(Activation('relu'))
-    model.add(Dropout(0.50))
     model.add(Dense(numClasses))
     model.add(Activation('softmax'))
     
@@ -124,13 +131,21 @@ model.compile(loss='categorical_crossentropy', metrics=['accuracy'], optimizer=A
 model.summary()
 
 
-num_epochs = 25
-num_batch_size = 32
+early_stop = EarlyStopping(
+    monitor='val_loss',          
+    patience=8,                  
+    restore_best_weights=True    
+)
 
-history = model.fit(X_train, y_train, validation_data=(X_val, y_val), batch_size=num_batch_size, epochs=num_epochs, verbose=1)
+num_epochs = 100
+num_batch_size = 16
+
+history = model.fit(X_train, y_train, validation_data=(X_val, y_val), batch_size=num_batch_size, epochs=num_epochs, verbose=1, callbacks = [early_stop])
 
 
-model.save_weights('name_classification.weights.h5')
+model.save('name_classification.keras')
+np.save('classes.npy', LE.classes_)
+np.save('max_frames.npy', max_frames)
 
 
 plt.plot(history.history['accuracy'])

@@ -152,7 +152,10 @@ def features (signal, fs, nfft = 512, channels = 40):
     filterEnergies = np.where(filterEnergies == 0, np.finfo(float).eps, filterEnergies)
     filterEnergies = 10 * np.log10(filterEnergies)
     
+    # Normalized filter energies.
     
-    mfcc = dct(filterEnergies)
+    filterEnergies -= (np.mean(filterEnergies, axis=0) + 1e-8)
     
-    return mfcc
+    return filterEnergies
+
+

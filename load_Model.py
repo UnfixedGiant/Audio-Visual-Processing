@@ -2,14 +2,17 @@ import glob
 import os
 from pathlib import Path
 
+from matplotlib import pyplot as plt
 import numpy as np
+from sklearn import metrics
 
-from generate_mfcc_data import mfcc_gen
-from keras.models import Sequential
-from keras.layers import Dense, Activation, Dropout, Flatten, Conv2D, InputLayer, MaxPooling2D
+from generate_mfcc_data import eval_mfcc_gen
+from keras.models import Sequential, load_model
+
+from keras.utils import to_categorical
 
 
-# mfcc_gen()
+eval_mfcc_gen()
 
 data = []
 labels = []
@@ -42,58 +45,13 @@ for mfcc in data:
 labels = np.array(labels)
 data = np.array(padded_data)
 
-# Normalize the data using absolute values
-data = data / np.max(np.abs(data))
-
 # This adds a new dimension to the array
 data = data [..., np.newaxis]
 
 
-
-classes = ['aaron', 'alex', 'ali', 'charlie', 'jacek', 'jack', 'jade', 'joshua', 'harriet', 'mason', 'nathan', 'nicholas', 'sam', 'samuel', 'sean', 'toby', 'tommy', 'xingchen', 'ziang', 'zihan']
-
-
-
-
-def create_model():
-    
-    numClasses = len(classes)
-    
-    
-    model = Sequential()
-    model.add(InputLayer(input_shape=(40, max_frames, 1)))
-    
-    
-    model.add(Conv2D(32, (3, 3), padding = "same", activation='relu'))
-    model.add(MaxPooling2D(pool_size=(2, 2)))
-    
-    # Pooling slides a window and only keeps the largest value in each window.
-    
-    model.add(Conv2D(64, (3, 3), padding = "same", activation = "relu"))
-    model.add(MaxPooling2D(pool_size=(2, 2)))
-    
-    
-    model.add(Conv2D(128, (3, 3), padding = "same", activation = "relu"))
-    model.add(MaxPooling2D(pool_size=(2, 2)))
-    model.add(Dropout(0.25))
-    
-    # Dropout to reduce overfitting since my model was 75%-95% accuracy and was predicting everything wrong on new data. 
-    
-    model.add(Flatten())
-    model.add(Dense(128))
-    model.add(Activation('relu'))
-    model.add(Dropout(0.50))
-    model.add(Dense(numClasses))
-    model.add(Activation('softmax'))
-    
-    
-    return model
-
-
-model = create_model()
-
-
-model.load_weights("name_classification.weights.h5")
+model = load_model('name_classification.keras')
+classes = np.load('classes.npy', allow_pickle=True)
+max_frames = int(np.load('max_frames.npy'))
 
 
 predictions = model.predict(data)
@@ -102,3 +60,22 @@ predictions = model.predict(data)
 for i, probs in enumerate(predictions):
     best = np.argmax(probs)
     print(f"Actual: {labels[i]} | Predicted: {classes[best]}")
+    
+    
+    
+X_test = data                                     
+
+class_list = [str(c) for c in classes]               
+y_test = to_categorical([class_list.index(str(l)) for l in labels],num_classes=len(class_list))
+
+predicted_probs = model.predict(X_test, verbose=0)
+predicted = np.argmax(predicted_probs, axis=1)
+actual = np.argmax(y_test, axis=1)
+
+accuracy = metrics.accuracy_score(actual, predicted)
+print(f'Accuracy: {accuracy * 100:.1f}%')
+
+confusion_matrix = metrics.confusion_matrix(actual, predicted, labels=range(len(class_list)))
+cm_display = metrics.ConfusionMatrixDisplay(confusion_matrix=confusion_matrix, display_labels=class_list)
+cm_display.plot(xticks_rotation=90)
+plt.show()
