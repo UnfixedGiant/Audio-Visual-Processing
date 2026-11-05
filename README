@@ -1,1 +1,14 @@
+Python version = 3.12.4
+conda create -n audioenv python = 3.12.4
+conda activate audioenv
 pip install -r requirements.txt
+
+RUN THE ABOVE FILES FIRST OR IT WONT WORK :D
+########################################################
+########################################################
+
+
+Run main.py or ten_Files.py to test the model.
+Main records a short clip of your voice and passes it into the CNN
+
+ten_Files.py take 10 random files from my own new data "eval_audio" and shows the prediction of those names.

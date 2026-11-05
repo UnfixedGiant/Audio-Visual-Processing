@@ -137,7 +137,7 @@ def genFilterbank(channels, fs, nfft):
 
 
 
-def features (signal, fs, nfft = 512, channels = 40):
+def features (signal, fs, nfft = 512, channels = 40, numCeps = 12, cepLifter = 22):
     
     frames = audioSignal(signal, fs, 0.025, 0.0125)
     
@@ -153,8 +153,15 @@ def features (signal, fs, nfft = 512, channels = 40):
     filterEnergies = 10 * np.log10(filterEnergies)
     
     # Normalized filter energies.
-    
     filterEnergies -= (np.mean(filterEnergies, axis=0) + 1e-8)
+    
+    # mfcc = dct(filterEnergies, type=2, axis=1, norm='ortho')[:, 1 : (numCeps + 1)] # Keep 2-13
+    
+    # n = np.arange(mfcc.shape[1])
+    # lift = 1 + (cepLifter / 2) * np.sin(np.pi * n / cepLifter)
+    # mfcc *= lift  
+    
+    # mfcc -= (np.mean(mfcc, axis=0) + 1e-8)
     
     return filterEnergies
 

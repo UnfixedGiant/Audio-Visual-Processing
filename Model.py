@@ -19,7 +19,7 @@ from sklearn.preprocessing import LabelEncoder
 from sklearn.model_selection import train_test_split
 import tensorflow as tf
 from keras.models import Sequential
-from keras.layers import Dense, Activation, Dropout, Flatten, Conv2D, InputLayer, MaxPooling2D
+from keras.layers import Dense, Activation, Dropout, Flatten, Conv2D, GlobalAveragePooling2D, InputLayer, MaxPooling2D
 from keras.optimizers import Adam
 import matplotlib.pyplot as plt
 
@@ -105,13 +105,12 @@ def create_model():
     model.add(Conv2D(64, (3, 3), padding = "same", activation = "relu"))
     model.add(MaxPooling2D(pool_size=(2, 2)))
     
-    
     model.add(Conv2D(128, (3, 3), padding = "same", activation = "relu"))
     model.add(MaxPooling2D(pool_size=(2, 2)))
     Dropout(0.25)
     
     # Dropout to reduce overfitting since my model was 75%-95% accuracy and was predicting everything wrong on new data. 
-    model.add(Flatten())
+    model.add(GlobalAveragePooling2D())
     model.add(Dense(128))
     Dropout(0.5)
     model.add(Activation('relu'))

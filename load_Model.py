@@ -57,11 +57,6 @@ max_frames = int(np.load('max_frames.npy'))
 predictions = model.predict(data)
 
 
-for i, probs in enumerate(predictions):
-    best = np.argmax(probs)
-    print(f"Actual: {labels[i]} | Predicted: {classes[best]}")
-    
-    
     
 X_test = data                                     
 
