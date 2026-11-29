@@ -57,7 +57,6 @@ max_frames = int(np.load('max_frames.npy'))
 predictions = model.predict(data)
 
 
-    
 X_test = data                                     
 
 class_list = [str(c) for c in classes]               
