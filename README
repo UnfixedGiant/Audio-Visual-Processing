@@ -7,6 +7,7 @@ RUN THE ABOVE FILES FIRST OR IT WONT WORK :D
 ########################################################
 ########################################################
 
+To train the rectangular filterbank model - python Audio_Model/Audio_Model.py --filters rectangular
 
 Run main.py or ten_Files.py to test the model.
 Main records a short clip of your voice and passes it into the CNN
