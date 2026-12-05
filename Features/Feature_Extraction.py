@@ -100,7 +100,7 @@ def melToHz(mel):
 # Mel filterbank. Triangular
 
 
-def genFilterbank(channels, fs, nfft):
+def genFilterbank(channels, fs, nfft, shape="triangular"):
 
     minFreq = 0
     maxFreq = fs / 2
@@ -122,6 +122,13 @@ def genFilterbank(channels, fs, nfft):
         fM = binPoints[m]  # Middle
         fMPlus = binPoints[m + 1]  # Right
 
+        if shape == "rectangular":
+            # Same mel-spaced centres as the triangles, adjacent bands don't overlap.
+            lo = (fMMinus + fM) // 2
+            hi = max((fM + fMPlus) // 2, lo + 1)  # at least one bin wide
+            fbank[m - 1, lo:hi] = 1.0
+            continue
+
         # Left to middle
         for k in range(fMMinus, fM):
             fbank[m - 1, k] = (k - binPoints[m - 1]) / (binPoints[m] - binPoints[m - 1])
@@ -135,12 +142,14 @@ def genFilterbank(channels, fs, nfft):
 #####################################
 
 
-def audio_features(signal, fs, nfft=512, channels=40, numCeps=12, cepLifter=22):
+def audio_features(
+    signal, fs, nfft=512, channels=40, numCeps=12, cepLifter=22, shape="triangular"
+):
 
     frames = audioSignal(signal, fs, 0.025, 0.0125)
 
     magSpec, phaseSpec, freq = magAndPhase(frames, fs, nfft)
-    fbank = genFilterbank(channels, fs, nfft)
+    fbank = genFilterbank(channels, fs, nfft, shape)
 
     # Get the power spectrum
     powSpec = (magSpec**2) / nfft

@@ -43,6 +43,27 @@ from keras.callbacks import EarlyStopping
 
 from sklearn import metrics
 
+import argparse
+
+#   python Audio_Model/Audio_Model.py                        -> triangular (original)
+#   python Audio_Model/Audio_Model.py --filters rectangular  -> separate rectangular model
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--filters", choices=["triangular", "rectangular"], default="triangular"
+)
+args = parser.parse_args()
+
+if args.filters == "triangular":
+    DATA_DIR = "audio_data"
+    OUT_DIR = "Audio_Model"
+else:
+    DATA_DIR = "audio_data_rect"
+    OUT_DIR = "Audio_Model/rectangular"
+
+os.makedirs(OUT_DIR, exist_ok=True)
+
+print(f"Training on {args.filters} filterbank features from {DATA_DIR}/")
+
 data = []
 labels = []
 
@@ -51,7 +72,7 @@ padded_data = []
 max_frames = 0
 
 
-for mfcc_file in sorted(glob.glob("audio_data/*.npy")):
+for mfcc_file in sorted(glob.glob(f"{DATA_DIR}/*.npy")):
     mfcc_data = np.load(mfcc_file)
     data.append(mfcc_data)
 
@@ -179,9 +200,9 @@ history = model.fit(
 )
 
 
-model.save("Audio_Model/name_classification.keras")
-np.save("Audio_Model/classes.npy", LE.classes_)
-np.save("Audio_Model/max_frames.npy", max_frames)
+model.save(f"{OUT_DIR}/name_classification.keras")
+np.save(f"{OUT_DIR}/classes.npy", LE.classes_)
+np.save(f"{OUT_DIR}/max_frames.npy", max_frames)
 
 
 plt.plot(history.history["accuracy"])
@@ -211,7 +232,7 @@ predicted_probs = model.predict(X_test, verbose=0)
 predicted = np.argmax(predicted_probs, axis=1)
 actual = np.argmax(y_test, axis=1)
 accuracy = metrics.accuracy_score(actual, predicted)
-print(f"Accuracy: {accuracy * 100}%")
+print(f"[{args.filters}] Test accuracy: {accuracy * 100:.1f}%")
 
 
 confusion_matrix = metrics.confusion_matrix(np.argmax(y_test, axis=1), predicted)
