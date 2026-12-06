@@ -8,7 +8,7 @@ import time
 # var
 fs = 16000
 seconds = 1.5
-name = "zihan"
+name = "ziang"
 n = 20
 
 
@@ -51,7 +51,7 @@ for i in range(n):
     h, w = frames[0].shape[:2]
 
     out = cv.VideoWriter(
-        f"video/{name}_{i}.mp4", cv.VideoWriter_fourcc(*"mp4v"), actual_fps, (w, h)
+        f"eval_video/{name}_{i}.mp4", cv.VideoWriter_fourcc(*"mp4v"), actual_fps, (w, h)
     )
 
     for f in frames:
@@ -59,7 +59,7 @@ for i in range(n):
 
     out.release()
 
-    sf.write(f"audio/{name}_{i}.wav", r, fs)
+    sf.write(f"eval_audio/{name}_{i}.wav", r, fs)
     print(f"Saved {name}_{i}: {len(frames)} frames, {actual_fps:.1f} fps")
 
 cam.release()

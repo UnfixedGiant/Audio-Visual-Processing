@@ -66,7 +66,7 @@ record_clip()
 r, fs = sf.read("test.wav", dtype="float32")
 audio = audio_features(r, fs).T
 video = single_video_features("test.mp4")
-0
+
 
 combined = single_combine_features(video, audio)[:, :max_frames]
 combined = np.pad(combined, ((0, 0), (0, max_frames - combined.shape[1])))

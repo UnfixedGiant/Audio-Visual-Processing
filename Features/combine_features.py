@@ -3,14 +3,18 @@ import glob
 import numpy as np
 from pathlib import Path
 
+AUD_DATA_DIR = "audio_data"
+VID_DATA_DIR = "video_data"
+OUT_DIR = "combined"
+
 
 def multiple_combine_features():
-    os.makedirs("combined", exist_ok=True)
+    os.makedirs(OUT_DIR, exist_ok=True)
 
-    for mfcc_path in sorted(glob.glob("mfccs/*.npy")):
+    for mfcc_path in sorted(glob.glob(f"{AUD_DATA_DIR}/*.npy")):
         name = Path(mfcc_path).stem
 
-        video_path = f"video_features/{name}.npy"
+        video_path = f"{VID_DATA_DIR}/{name}.npy"
 
         audio = np.load(mfcc_path)
         video = np.load(video_path)
@@ -24,7 +28,7 @@ def multiple_combine_features():
         video = video / video.std()
 
         combined = np.concatenate([audio, video], axis=0)
-        np.save(f"combined/{name}.npy", combined)
+        np.save(f"{OUT_DIR}/{name}.npy", combined)
 
 
 def single_combine_features(video_features, audio_features):
