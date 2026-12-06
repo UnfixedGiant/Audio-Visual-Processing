@@ -49,11 +49,10 @@ mask = np.indices((rows, cols)).sum(axis=0) < d
 # mask = (i < k) & (j < k)
 
 
-# Video features for a single file. Used in main for testing on new data.
-def single_video_features(path):
+def fixed_rois(path):
+    # Greyscale ROI at the fixed coordinates above, one per frame
     cap = cv.VideoCapture(path)
-
-    features = []
+    rois = []
 
     while cap.isOpened():
         ret, frm = cap.read()
@@ -62,12 +61,28 @@ def single_video_features(path):
             break
 
         gray = cv.cvtColor(frm, cv.COLOR_BGR2GRAY)
-        roi = gray[y1:y2, x1:x2]
-
-        roi_dct = cv.dct(np.float32(roi))
-        features.append(roi_dct[mask][1:])
+        rois.append(gray[y1:y2, x1:x2])
 
     cap.release()
+    return rois
+
+
+# Video features for a single file. Used in main for testing on new data.
+# crop="fixed":   ROI at the fixed coordinates (original)
+# crop="tracked": ROI follows the lips, found by colour segmentation (Lip_Segmentation.py).
+#                 Same 224x114 size, so the DCT and mask below are unchanged.
+def single_video_features(path, crop="fixed"):
+    if crop == "tracked":
+        from Features.Lip_Segmentation import tracked_mouth_rois
+
+        rois = tracked_mouth_rois(path)
+    else:
+        rois = fixed_rois(path)
+
+    features = []
+    for roi in rois:
+        roi_dct = cv.dct(np.float32(roi))
+        features.append(roi_dct[mask][1:])
 
     video_features = np.array(features).T
 
@@ -75,7 +90,8 @@ def single_video_features(path):
 
 
 # Generate video features for all video files.
-def gen_video_features():
+def gen_video_features(crop="fixed", out_dir=OUT_DIR):
+    os.makedirs(out_dir, exist_ok=True)
     for path in sorted(glob.glob(f"{DATA_DIR}/*.mp4")):
         name = os.path.splitext(os.path.basename(path))[0]
-        np.save(f"{OUT_DIR}/{name}.npy", single_video_features(path))
+        np.save(f"{out_dir}/{name}.npy", single_video_features(path, crop))
