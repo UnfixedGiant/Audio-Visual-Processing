@@ -7,7 +7,7 @@ from pathlib import Path
 from Features.Feature_Extraction import audio_features
 
 
-def mfcc_gen(shape="triangular", out_dir="audio_data"):
+def mfcc_gen(shape="triangular", out_dir="eval_audio_data"):
 
     os.makedirs(out_dir, exist_ok=True)
 
@@ -21,3 +21,7 @@ def mfcc_gen(shape="triangular", out_dir="audio_data"):
 
         # Just so i dont need to change model script from lab :p
         np.save(f"{out_dir}/{name}.npy", X.T)
+
+
+if __name__ == "__main__":
+    mfcc_gen()

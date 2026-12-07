@@ -11,7 +11,7 @@ from Features.Video_Features import single_video_features
 from Features.combine_features import single_combine_features
 
 fs = 16000
-seconds = 1.5  # same as the training recordings
+seconds = 1.5
 
 
 def record_clip(video_path="test.mp4", audio_path="test.wav"):

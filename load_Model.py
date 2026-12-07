@@ -10,9 +10,6 @@ from keras.models import Sequential, load_model
 
 from keras.utils import to_categorical
 
-
-from Features.combine_features import single_combine_features
-
 data = []
 labels = []
 
@@ -21,26 +18,26 @@ padded_data = []
 max_frames = 0
 
 
-model = load_model("Model/name_classification.keras")
-classes = np.load("Model/classes.npy", allow_pickle=True)
-max_frames = int(np.load("Model/max_frames.npy"))
+model = load_model("Audio_Model/name_classification.keras")
+classes = np.load("Audio_Model/classes.npy", allow_pickle=True)
+max_frames = int(np.load("Audio_Model/max_frames.npy"))
 
 
 for path in sorted(glob.glob("eval_combined/*.npy")):
     name = Path(path).stem
 
     combined = np.load(path)
-    combined = combined[:, :max_frames]
+    combined = combined[:40, :max_frames]
     combined = np.pad(combined, ((0, 0), (0, max_frames - combined.shape[1])))
 
     data.append(combined)
     labels.append(name.split("_")[0])
 
-
 data = np.array(data)
 
 # This adds a new dimension to the array
 data = data[..., np.newaxis]
+print(data.shape)
 
 predictions = model.predict(data)
 

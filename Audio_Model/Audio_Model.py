@@ -128,14 +128,13 @@ classes = [
 LE = LE.fit(classes)
 labels = to_categorical(LE.transform(labels))
 
+y_ids = np.argmax(labels, axis=1)
 
 X_train, X_tmp, y_train, y_tmp = train_test_split(
-    data, labels, test_size=0.2, random_state=0
+    data, labels, test_size=0.2, random_state=0, stratify=y_ids
 )
-
-
 X_val, X_test, y_val, y_test = train_test_split(
-    X_tmp, y_tmp, test_size=0.5, random_state=0
+    X_tmp, y_tmp, test_size=0.5, random_state=0, stratify=np.argmax(y_tmp, axis=1)
 )
 
 
@@ -235,8 +234,13 @@ accuracy = metrics.accuracy_score(actual, predicted)
 print(f"[{args.filters}] Test accuracy: {accuracy * 100:.1f}%")
 
 
-confusion_matrix = metrics.confusion_matrix(np.argmax(y_test, axis=1), predicted)
-cm_display = metrics.ConfusionMatrixDisplay(confusion_matrix=confusion_matrix)
+confusion_matrix = metrics.confusion_matrix(
+    actual, predicted, labels=range(len(LE.classes_))
+)
 
-cm_display.plot()
+cm_display = metrics.ConfusionMatrixDisplay(
+    confusion_matrix=confusion_matrix, display_labels=LE.classes_
+)
+
+cm_display.plot(xticks_rotation=90)
 plt.show()

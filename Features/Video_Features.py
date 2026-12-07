@@ -2,59 +2,58 @@ import os
 import glob
 import cv2 as cv
 import numpy as np
+from scipy.fft import dctn
 
 x1, x2 = 980, 1204
-y1, y2 = 841, 955
+y1, y2 = 840, 960
 
 rows, cols = y2 - y1, x2 - x1
+# Block size
+N = 8
+# Zig zag coefficients
+K = 4
 
 # triangle
-d = 8
-# square
-k = 6
+d = 12
 
-DATA_DIR = "video"
-OUT_DIR = "video_features"
+DATA_DIR = "eval_video"
+OUT_DIR = "eval_video_features"
 
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
-# Using mask instead
-def keep_upper_triangle(src, d):
-    rows, cols = src.shape
-    dest = np.zeros_like(src)
-
-    for i in range(rows):
-        for j in range(cols):
-            if i + j < d:
-                dest[i, j] = src[i, j]
-
-    return dest
+def zigzag(n=8):
+    order = []
+    for s in range(2 * n - 1):
+        diag = [(r, s - r) for r in range(n) if 0 <= s - r < n]
+        if s % 2 == 0:
+            diag = diag[::-1]
+        order.extend(diag)
+    return order
 
 
-def keep_upper_square(src, k):
-    dest = np.zeros_like(src)
-    dest[:k, :k] = src[:k, :k]
-
-    return dest
-
-
-# Does the same thing as the upper triangle function, just faster.
-mask = np.indices((rows, cols)).sum(axis=0) < d
-
-# Does the same as upper square just faster.
-
-# i, j = np.indices((rows, cols))
-# mask = (i < k) & (j < k)
+# Get first 10 positions
+zz = zigzag(N)[:K]
+# Split the pairs into a row and col array.
+zr = np.array([r for r, c in zz])
+zc = np.array([c for r, c in zz])
 
 
-# Video features for a single file. Used in main for testing on new data.
+def frame_features(roi):
+    blocks = roi.reshape(rows // N, N, cols // N, N).swapaxes(1, 2)
+    coeffs = dctn(blocks, axes=(2, 3), norm="ortho")
+    kept = coeffs[:, :, zr, zc]
+    # ignore first. Just the dc.
+    kept = kept[:, :, 1:]
+    return kept.ravel()
+
+
+# Video features for a single file
 def single_video_features(path):
     cap = cv.VideoCapture(path)
 
     features = []
-
     while cap.isOpened():
         ret, frm = cap.read()
 
@@ -62,13 +61,10 @@ def single_video_features(path):
             break
 
         gray = cv.cvtColor(frm, cv.COLOR_BGR2GRAY)
-        roi = gray[y1:y2, x1:x2]
-
-        roi_dct = cv.dct(np.float32(roi))
-        features.append(roi_dct[mask][1:])
+        roi = gray[y1:y2, x1:x2].astype(np.float32)
+        features.append(frame_features(roi))
 
     cap.release()
-
     video_features = np.array(features).T
 
     return video_features
@@ -79,3 +75,7 @@ def gen_video_features():
     for path in sorted(glob.glob(f"{DATA_DIR}/*.mp4")):
         name = os.path.splitext(os.path.basename(path))[0]
         np.save(f"{OUT_DIR}/{name}.npy", single_video_features(path))
+
+
+if __name__ == "__main__":
+    gen_video_features()

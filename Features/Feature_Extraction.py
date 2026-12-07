@@ -162,9 +162,7 @@ def audio_features(
     # Normalized filter energies.
     filterEnergies -= np.mean(filterEnergies, axis=0) + 1e-8
 
-    # mfcc = dct(filterEnergies, type=2, axis=1, norm="ortho")[
-    #     :, 1 : (numCeps + 1)
-    # ]  # Keep 2-13
+    # mfcc = dct(filterEnergies, type=2, axis=1, norm="ortho")[:, 1 : (numCeps + 1)]
 
     # n = np.arange(mfcc.shape[1])
     # lift = 1 + (cepLifter / 2) * np.sin(np.pi * n / cepLifter)

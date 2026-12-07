@@ -4,8 +4,6 @@ from pathlib import Path
 # searches through the whole project root to find Features directory.
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from Features.Feature_Extraction import audio_features
-
 import soundfile as sf
 import sounddevice as sd
 
@@ -51,21 +49,16 @@ padded_data = []
 max_frames = 0
 
 
-for mfcc_file in sorted(glob.glob("video_features/*.npy")):
-    mfcc_data = np.load(mfcc_file)
-    data.append(mfcc_data)
+for path in sorted(glob.glob("combined/*.npy")):
 
-    stemFilename = Path(os.path.basename(mfcc_file)).stem
-    label = stemFilename.split("_")
-
-    labels.append(label[0])
-
-    if mfcc_data.shape[1] > max_frames:
-        max_frames = mfcc_data.shape[1]
+    combined = np.load(path)
+    data.append(combined[40:])
+    labels.append(Path(path).stem.split("_")[0])
+    max_frames = max(max_frames, combined.shape[1])
 
 
-for mfcc in data:
-    padded = np.pad(mfcc, ((0, 0), (0, max_frames - mfcc.shape[1])))
+for d in data:
+    padded = np.pad(d, ((0, 0), (0, max_frames - d.shape[1])))
     padded_data.append(padded)
 
 
@@ -76,8 +69,7 @@ data = np.array(padded_data)
 
 # This adds a new dimension to the array
 data = data[..., np.newaxis]
-
-print(data.shape, len(labels))
+print(data.shape)
 
 LE = LabelEncoder()
 
@@ -107,14 +99,14 @@ classes = [
 LE = LE.fit(classes)
 labels = to_categorical(LE.transform(labels))
 
+y_ids = np.argmax(labels, axis=1)
 
 X_train, X_tmp, y_train, y_tmp = train_test_split(
-    data, labels, test_size=0.2, random_state=0
+    data, labels, test_size=0.2, random_state=0, stratify=y_ids
 )
 
-
 X_val, X_test, y_val, y_test = train_test_split(
-    X_tmp, y_tmp, test_size=0.5, random_state=0
+    X_tmp, y_tmp, test_size=0.5, random_state=0, stratify=np.argmax(y_tmp, axis=1)
 )
 
 
@@ -214,8 +206,12 @@ accuracy = metrics.accuracy_score(actual, predicted)
 print(f"Accuracy: {accuracy * 100}%")
 
 
-confusion_matrix = metrics.confusion_matrix(np.argmax(y_test, axis=1), predicted)
-cm_display = metrics.ConfusionMatrixDisplay(confusion_matrix=confusion_matrix)
+confusion_matrix = metrics.confusion_matrix(
+    actual, predicted, labels=range(len(LE.classes_))
+)
+cm_display = metrics.ConfusionMatrixDisplay(
+    confusion_matrix=confusion_matrix, display_labels=LE.classes_
+)
 
-cm_display.plot()
+cm_display.plot(xticks_rotation=90)
 plt.show()
