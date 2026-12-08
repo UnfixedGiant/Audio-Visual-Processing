@@ -1,25 +1,23 @@
 import os
 import glob
-import cv2 as cv
 import numpy as np
 from scipy.fft import dctn
+import cv2 as cv
 
-x1, x2 = 980, 1204
-y1, y2 = 840, 960
+from Lip_Segmentation import tracked_mouth_rois, OUT_SIZE
 
-rows, cols = y2 - y1, x2 - x1
+cols, rows = OUT_SIZE
+
 # Block size
 N = 8
 
 # "zigzag", "triangle", "square"
-SHAPE = "zigzag"
+SHAPE = "triangle"
 # "k", "d", "s"
 SIZE = 4
 
-DATA_DIR = "eval_video"
-OUT_DIR = "eval_video_features"
-
-os.makedirs(OUT_DIR, exist_ok=True)
+DATA_DIR = "video"
+OUT_DIR = "video_features"
 
 
 def zigzag(n=8):
@@ -60,33 +58,23 @@ def frame_features(roi):
     return kept.ravel()
 
 
-# Video features for a single file
+# Video features for a single file, using the lip-tracked crops
 def single_video_features(path):
-    cap = cv.VideoCapture(path)
-
-    features = []
-    while cap.isOpened():
-        ret, frm = cap.read()
-
-        if not ret:
-            break
-
-        gray = cv.cvtColor(frm, cv.COLOR_BGR2GRAY)
-        roi = gray[y1:y2, x1:x2].astype(np.float32)
-        features.append(frame_features(roi))
-
-    cap.release()
-    video_features = np.array(features).T
-
-    return video_features
+    rois = tracked_mouth_rois(path)  # list of grayscale crops, one per frame
+    features = [frame_features(r.astype(np.float32)) for r in rois]
+    return np.array(features).T
 
 
 # Generate video features for all video files.
-def gen_video_features(crop="fixed", out_dir=OUT_DIR):
+def gen_video_features(data_dir=DATA_DIR, out_dir=OUT_DIR):
     os.makedirs(out_dir, exist_ok=True)
-    for path in sorted(glob.glob(f"{DATA_DIR}/*.mp4")):
+    for path in sorted(glob.glob(f"{data_dir}/*.mp4")):
         name = os.path.splitext(os.path.basename(path))[0]
-        np.save(f"{OUT_DIR}/{name}.npy", single_video_features(path))
+        try:
+            np.save(f"{out_dir}/{name}.npy", single_video_features(path))
+        except ValueError as e:
+            # raised when the lips are not found in any frame
+            print(f"FAILED {name}: {e}")
 
 
 if __name__ == "__main__":
