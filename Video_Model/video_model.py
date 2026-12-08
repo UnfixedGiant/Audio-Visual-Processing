@@ -4,42 +4,35 @@ from pathlib import Path
 # searches through the whole project root to find Features directory.
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-import soundfile as sf
-import sounddevice as sd
-
 import matplotlib.pyplot as plt
 import numpy as np
 
-
 import glob
-from pathlib import Path
 import os
-
 
 from keras.utils import to_categorical
 from sklearn.preprocessing import LabelEncoder
 
-
 from sklearn.model_selection import train_test_split
-import tensorflow as tf
 from keras.models import Sequential
 from keras.layers import (
     Dense,
     Activation,
     Dropout,
-    Flatten,
     Conv2D,
     GlobalAveragePooling2D,
     InputLayer,
     MaxPooling2D,
 )
 from keras.optimizers import Adam
-import matplotlib.pyplot as plt
-
 from keras.callbacks import EarlyStopping
 
-
 from sklearn import metrics
+
+VID_DIR = "video_features"
+OUT_DIR = "Video_Model"
+
+os.makedirs(OUT_DIR, exist_ok=True)
 
 data = []
 labels = []
@@ -49,12 +42,16 @@ padded_data = []
 max_frames = 0
 
 
-for path in sorted(glob.glob("combined/*.npy")):
+def normalise_video(v):
+    v = v - v.mean(axis=1, keepdims=True)
+    return v / v.std()
 
-    combined = np.load(path)
-    data.append(combined[40:])
+
+for path in sorted(glob.glob(f"{VID_DIR}/*.npy")):
+    video = normalise_video(np.load(path))
+    data.append(video)
     labels.append(Path(path).stem.split("_")[0])
-    max_frames = max(max_frames, combined.shape[1])
+    max_frames = max(max_frames, video.shape[1])
 
 
 for d in data:
@@ -171,9 +168,9 @@ history = model.fit(
 )
 
 
-model.save("Video_Model/name_classification.keras")
-np.save("Video_Model/classes.npy", LE.classes_)
-np.save("Video_Model/max_frames.npy", max_frames)
+model.save(f"{OUT_DIR}/name_classification.keras")
+np.save(f"{OUT_DIR}/classes.npy", LE.classes_)
+np.save(f"{OUT_DIR}/max_frames.npy", max_frames)
 
 
 plt.plot(history.history["accuracy"])
@@ -192,11 +189,6 @@ plt.ylabel("Loss")
 plt.xlabel("Epoch")
 plt.legend(["Train", "Validation"], loc="upper left")
 plt.show()
-
-
-predicted_prob = model.predict(np.expand_dims(X_test[0, :, :], axis=0), verbose=0)
-predicted_id = np.argmax(predicted_prob, axis=1)
-predicted_class = LE.inverse_transform(predicted_id)
 
 
 predicted_probs = model.predict(X_test, verbose=0)

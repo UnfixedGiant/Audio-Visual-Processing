@@ -18,7 +18,12 @@ audio_model = load_model("Audio_Model/name_classification.keras")
 audio_classes = np.load("Audio_Model/classes.npy", allow_pickle=True)
 audio_max_frames = int(np.load("Audio_Model/max_frames.npy"))
 
+
 classes = video_classes
+
+
+NOISY_AUDIO_DIR = "eval_noisy_data"  # noisy audio features
+VIDEO_DIR = "eval_video_features"  # raw video features
 
 
 def fit_to_frames(features, max_frames):
@@ -30,10 +35,15 @@ def fit_to_frames(features, max_frames):
     return features[np.newaxis, ..., np.newaxis]
 
 
-def predict_file(combined_feats, w_audio=0.7, w_video=0.3):
+def normalise_video(v):
+    v = v - v.mean(axis=1, keepdims=True)
+    return v / v.std()
 
-    x_audio = fit_to_frames(combined_feats[:40], audio_max_frames)
-    x_video = fit_to_frames(combined_feats[40:], video_max_frames)
+
+def predict_file(audio_feats, video_feats, w_audio=0.7, w_video=0.3):
+
+    x_audio = fit_to_frames(audio_feats, audio_max_frames)
+    x_video = fit_to_frames(normalise_video(video_feats), video_max_frames)
 
     p_audio = audio_model.predict(x_audio, verbose=0)[0]
     p_video = video_model.predict(x_video, verbose=0)[0]
@@ -48,14 +58,23 @@ def predict_file(combined_feats, w_audio=0.7, w_video=0.3):
 class_list = list(classes)
 actual, pred_fused, pred_audio, pred_video = [], [], [], []
 
-for path in sorted(glob.glob("eval_combined/*.npy")):
-    label = Path(path).stem.split("_")[0]
+
+for audio_path in sorted(glob.glob(f"{NOISY_AUDIO_DIR}/*.npy")):
+
+    stem = Path(audio_path).stem
+    label = stem.split("_")[0]
     if label not in class_list:
-        print(f"Skipping {path}: unknown label '{label}'")
+        print(f"Skipping {audio_path}: unknown label '{label}'")
         continue
 
-    combined_feats = np.load(path)
-    name, conf, p_a, p_v, p_f = predict_file(combined_feats)
+    video_path = f"{VIDEO_DIR}/{stem}.npy"
+    if not Path(video_path).exists():
+        print(f"Skipping {audio_path}: no video features at {video_path}")
+        continue
+
+    audio_feats = np.load(audio_path)
+    video_feats = np.load(video_path)
+    name, conf, p_a, p_v, p_f = predict_file(audio_feats, video_feats)
 
     actual.append(class_list.index(label))
     pred_fused.append(np.argmax(p_f))
@@ -63,6 +82,7 @@ for path in sorted(glob.glob("eval_combined/*.npy")):
     pred_video.append(np.argmax(p_v))
 
 
+print(f"Files evaluated: {len(actual)}")
 print(f"Audio only: {metrics.accuracy_score(actual, pred_audio) * 100:.1f}%")
 print(f"Video only: {metrics.accuracy_score(actual, pred_video) * 100:.1f}%")
 

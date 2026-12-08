@@ -3,9 +3,9 @@ import glob
 import numpy as np
 from pathlib import Path
 
-AUD_DATA_DIR = "eval_audio_data"
-VID_DATA_DIR = "eval_video_features"
-OUT_DIR = "eval_combined"
+AUD_DATA_DIR = "audio_data"
+VID_DATA_DIR = "video_features"
+OUT_DIR = "combined"
 
 
 def multiple_combine_features():

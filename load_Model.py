@@ -1,68 +1,64 @@
 import glob
-import os
 from pathlib import Path
 
 from matplotlib import pyplot as plt
 import numpy as np
 from sklearn import metrics
+from keras.models import load_model
 
-from keras.models import Sequential, load_model
+MODEL_DIR = "Video_Model"
+FEATURE_DIR = "eval_video_features"
 
-from keras.utils import to_categorical
+model = load_model(f"{MODEL_DIR}/name_classification.keras")
+classes = np.load(f"{MODEL_DIR}/classes.npy", allow_pickle=True)
+max_frames = int(np.load(f"{MODEL_DIR}/max_frames.npy"))
 
-data = []
-labels = []
-
-padded_data = []
-
-max_frames = 0
-
-
-model = load_model("Audio_Model/name_classification.keras")
-classes = np.load("Audio_Model/classes.npy", allow_pickle=True)
-max_frames = int(np.load("Audio_Model/max_frames.npy"))
+class_list = list(classes)
 
 
-for path in sorted(glob.glob("eval_combined/*.npy")):
-    name = Path(path).stem
-
-    combined = np.load(path)
-    combined = combined[:40, :max_frames]
-    combined = np.pad(combined, ((0, 0), (0, max_frames - combined.shape[1])))
-
-    data.append(combined)
-    labels.append(name.split("_")[0])
-
-data = np.array(data)
-
-# This adds a new dimension to the array
-data = data[..., np.newaxis]
-print(data.shape)
-
-predictions = model.predict(data)
+def normalise_video(v):
+    v = v - v.mean(axis=1, keepdims=True)
+    return v / v.std()
 
 
-X_test = data
+def fit_to_frames(features, max_frames):
+    n = features.shape[1]
+    if n < max_frames:
+        features = np.pad(features, ((0, 0), (0, max_frames - n)))
+    else:
+        features = features[:, :max_frames]
+    return features
 
-class_list = [str(c) for c in classes]
-y_test = to_categorical(
-    [class_list.index(str(l)) for l in labels], num_classes=len(class_list)
-)
 
-predicted_probs = model.predict(X_test, verbose=0)
-predicted = np.argmax(predicted_probs, axis=1)
-actual = np.argmax(y_test, axis=1)
+data, actual = [], []
+
+for path in sorted(glob.glob(f"{FEATURE_DIR}/*.npy")):
+    stem = Path(path).stem
+
+    label = stem.split("_")[0]
+
+    if label not in class_list:
+        print(f"Skipping {path}: unknown label '{label}'")
+        continue
+
+    feats = normalise_video(np.load(path))
+    data.append(fit_to_frames(feats, max_frames))
+    actual.append(class_list.index(label))
+
+X_test = np.array(data)[..., np.newaxis]
+print(X_test.shape)
+
+
+predicted = np.argmax(model.predict(X_test, verbose=0), axis=1)
+
 
 accuracy = metrics.accuracy_score(actual, predicted)
+print(f"Files evaluated: {len(actual)}")
 print(f"Accuracy: {accuracy * 100:.1f}%")
 
-confusion_matrix = metrics.confusion_matrix(
-    actual, predicted, labels=range(len(class_list))
-)
 
-cm_display = metrics.ConfusionMatrixDisplay(
-    confusion_matrix=confusion_matrix, display_labels=class_list
-)
-
-cm_display.plot(xticks_rotation=90)
+cm = metrics.confusion_matrix(actual, predicted, labels=range(len(class_list)))
+disp = metrics.ConfusionMatrixDisplay(cm, display_labels=class_list)
+disp.plot(xticks_rotation=90)
+plt.tight_layout()
 plt.show()
