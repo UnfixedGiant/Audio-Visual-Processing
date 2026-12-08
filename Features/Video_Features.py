@@ -82,7 +82,8 @@ def single_video_features(path):
 
 
 # Generate video features for all video files.
-def gen_video_features():
+def gen_video_features(crop="fixed", out_dir=OUT_DIR):
+    os.makedirs(out_dir, exist_ok=True)
     for path in sorted(glob.glob(f"{DATA_DIR}/*.mp4")):
         name = os.path.splitext(os.path.basename(path))[0]
         np.save(f"{OUT_DIR}/{name}.npy", single_video_features(path))
