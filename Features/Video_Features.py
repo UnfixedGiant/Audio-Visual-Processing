@@ -10,15 +10,14 @@ y1, y2 = 840, 960
 rows, cols = y2 - y1, x2 - x1
 # Block size
 N = 8
-# Zig zag coefficients
-K = 4
 
-# triangle
-d = 12
+# "zigzag", "triangle", "square"
+SHAPE = "zigzag"
+# "k", "d", "s"
+SIZE = 4
 
 DATA_DIR = "eval_video"
 OUT_DIR = "eval_video_features"
-
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -33,11 +32,23 @@ def zigzag(n=8):
     return order
 
 
-# Get first 10 positions
-zz = zigzag(N)[:K]
+def get_positions(shape, size, n=8):
+    if shape == "zigzag":
+        return zigzag(n)[:size]
+
+    if shape == "triangle":
+        return [(r, c) for r in range(n) for c in range(n) if r + c < size]
+
+    if shape == "square":
+        return [(r, c) for r in range(size) for c in range(size)]
+
+    raise ValueError(f"Unknown shape: {shape}")
+
+
+positions = get_positions(SHAPE, SIZE, N)
 # Split the pairs into a row and col array.
-zr = np.array([r for r, c in zz])
-zc = np.array([c for r, c in zz])
+zr = np.array([r for r, c in positions])
+zc = np.array([c for r, c in positions])
 
 
 def frame_features(roi):
