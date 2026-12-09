@@ -4,34 +4,40 @@ from skimage import measure, morphology
 
 
 
-SCALE = 0.2  # work on a 1/5 size frame 
-TOP_PERCENT = 2  # reddest 2% of the frame is kept as lip candidates
-MIN_AREA = 15  # pixels (at SCALE), smaller blobs are noise
-MIN_ASPECT = 1.3  # lips are wider than they are tall
-STRONG = 0.2  # candidates scoring at least this fraction of the best count as "strong"
-OUTLIER = 1.0  # frames further than this many mouth widths from the clip median are rejected
-OPEN = 1  # opening disk radius: removes specks
-CLOSE = 1  # closing disk radius: fills small gaps. Kept small, as a bigger closing
-#            joins the nose to the lips in later recordings (red nose tip, moustache)
-SMOOTH = 9  # frames (~0.3 s) in the moving average for the tracked position. Head movement
-#             is slow, so this follows the head without following the jaw while speaking
+SCALE = 0.2  # frames are searched at 1/5 size
+TOP_PERCENT = 2  # reddest 2% of pixels are lip candidates
+MIN_AREA = 15  # smallest blob kept (pixels at SCALE)
+MIN_ASPECT = 1.3  # lips must be at least this much wider than tall
+STRONG = 0.2  # "strong" candidates score at least this fraction of the best
+OUTLIER = 1.0  # frames this many mouth widths from the clip's usual position are rejected
+OPEN = 1  # opening radius: removes specks
+CLOSE = 1  # closing radius: fills gaps (larger joins the nose to the lips)
+YELLOW = 20  # b* above this is the orange hoodie, so it is never mistaken for the lips
+SMOOTH = 9  # frames in the position average (follows the head, not the jaw)
 
 # Crop around the lips, relative to the clip's mouth width
 CROP_W = 1.6
 CROP_H = 0.8
-OUT_SIZE = (224, 114)  # (width, height), same as the old fixed ROI so the DCT mask still fits
+OUT_SIZE = (224, 114)  # (width, height) of each mouth crop in pixels
 
 
 def redness(frame):
-    # Smoothed Lab a* at SCALE, with the hoodie (b* > 0) pushed to the minimum
+    # Smoothed Lab a* at SCALE, with yellow/orange pixels pushed to the minimum.
+    # Excluded: pixels more yellow than red (b* > a*), which in daylight is most of the face
+    # but not the pinker lips, and very yellow pixels (b* > YELLOW) plus a few pixels around
+    # them, which covers the orange hoodie and the blended edges of its pattern.
+    # (A fixed b* > 0 cut-off worked in the first session but removed the whole face,
+    # lips included, in the daylight eval session.)
     small = cv.resize(frame, None, fx=SCALE, fy=SCALE, interpolation=cv.INTER_AREA)
     lab = cv.cvtColor(small, cv.COLOR_BGR2LAB).astype(np.float32)
     a = lab[:, :, 1] - 128
     b = lab[:, :, 2] - 128
 
     a = cv.GaussianBlur(a, (5, 5), 0)
-    a[b > 0] = a.min()
-    return a, b <= 0
+    very_yellow = cv.dilate(np.uint8(b > YELLOW), np.ones((7, 7), np.uint8)) > 0
+    yellow = (b > a) | very_yellow
+    a[yellow] = a.min()
+    return a, ~yellow
 
 
 def lip_mask(a, valid):
@@ -91,7 +97,7 @@ def smooth(x, n=SMOOTH):
 
 
 def fill_missing(values):
-    # Linearly interpolate frames where the lips weren't found
+    # Fills in the gaps by averaging the locations from frame data on both sides.
     values = np.array(values, dtype=float)
     good = ~np.isnan(values[:, 0])
     if not good.any():
