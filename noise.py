@@ -37,7 +37,7 @@ def mix_noise(audio, noise, mask, target):
     return mixture, measured
 
 
-def make_noisy(noise_path="fan.wav", in_dir="eval_audio", out_dir="eval_audio_noisy", snrs=(20, 10, 5, 0), seed=0):
+def make_noisy(noise_path="fan.wav", in_dir="eval_audio", out_dir="eval_audio_noisy", snrs=(0, -5, -10, -15, -20), seed=0):
     # Writes out_dir/<snr>dB/<name>.wav for every clean wav in in_dir
     noise, _ = sf.read(noise_path, dtype="float32")
     rng = np.random.default_rng(seed)  # fixed seed so the noisy set can be recreated
@@ -78,7 +78,7 @@ def test_snr(
             "Rectangular": ("Audio_Model/rectangular", "rectangular")},
     clean_dir="eval_audio",
     noisy_dir="eval_audio_noisy",
-    snrs=(20, 10, 5, 0),
+    snrs=(0, -5, -10, -15, -20),
     out_png="snr_accuracy.png",
 ):
     # Test each model on clean audio and every noise level, then plot accuracy against SNR
